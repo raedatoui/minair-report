@@ -17,7 +17,7 @@ body {
 #root {
     min-height: 100%;
     display: flex;
-    cursor: url('https://storage.googleapis.com/www.minair.me/logo/cursor-sm.png'), auto;
+    cursor: url('https://cdn.typedefinc.com/minair/logo/cursor-sm.png'), auto;
     position:relative;
     isolation: isolate;
 }
@@ -34,7 +34,7 @@ body {
 }
 
 button:focus, button:hover {
-  cursor: url('https://storage.googleapis.com/www.minair.me/logo/cursor-sm.png'), auto;
+  cursor: url('https://cdn.typedefinc.com/minair/logo/cursor-sm.png'), auto;
 }
 
 p {
@@ -72,19 +72,19 @@ div[role=presentation].MuiPopover-root {
       width: 100%;
     }
     #root.lightGreen::before {
-      background-image: url(https://storage.googleapis.com/www.minair.me/skies/lightGreen.jpeg);
+      background-image: url(https://cdn.typedefinc.com/minair/skies/lightGreen.jpeg);
     }
     #root.yellow::before {
-      background-image: url(https://storage.googleapis.com/www.minair.me/skies/yellow.jpeg);
+      background-image: url(https://cdn.typedefinc.com/minair/skies/yellow.jpeg);
     }
     #root.orange::before {
-      background-image: url(https://storage.googleapis.com/www.minair.me/skies/orange.jpeg);
+      background-image: url(https://cdn.typedefinc.com/minair/skies/orange.jpeg);
     }
     #root.red::before {
-      background-image: url(https://storage.googleapis.com/www.minair.me/skies/red.jpeg);
+      background-image: url(https://cdn.typedefinc.com/minair/skies/red.jpeg);
     }
     #root.burgundy::before {
-      background-image: url(https://storage.googleapis.com/www.minair.me/skies/burgundy.jpeg);
+      background-image: url(https://cdn.typedefinc.com/minair/skies/burgundy.jpeg);
     }
     body.glitch, #root.glitch {
         background-color: rgb(78,35,35);

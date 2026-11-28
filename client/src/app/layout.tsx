@@ -4,7 +4,7 @@ import { ReactNode } from 'react';
 import Providers from './providers';
 import '../index.css';
 
-const faviconBase = 'https://storage.googleapis.com/www.minair.me/favicons';
+const faviconBase = 'https://cdn.typedefinc.com/minair/favicons';
 export const metadata: Metadata = {
     title: 'The Minair Report',
     description: 'The Minair Report',

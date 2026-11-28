@@ -78,7 +78,7 @@ This is the central thing to understand. `/api/save` is invoked once a minute by
 4. Recomputes windowed series (1h, 6h, 12h, 24h, 1week) and "percent of readings under threshold" trend summaries.
 5. Uploads each as a JSON blob to `gs://www.minair.me/data/*.json` with `Cache-Control: no-store, max-age=0`.
 
-The frontend then just fetches those static JSON files from `https://storage.googleapis.com/www.minair.me/data/` and re-polls every 30s (`useInterval` in `components/app.tsx`). The Flask API endpoints (`/api/current`, `/api/1hour`, …) exist and return the same data live, but are only used in local development.
+The frontend then just fetches those static JSON files from `https://cdn.typedefinc.com/minair/data/` (the shared `typedef-cdn-lb` load balancer maps `/minair/*` to the `www.minair.me` bucket) and re-polls every 30s (`useInterval` in `components/app.tsx`). The Flask API endpoints (`/api/current`, `/api/1hour`, …) exist and return the same data live, but are only used in local development.
 
 To point the client at a local Flask server instead of the CDN, flip `const dev = false` → `true` in `client/src/constants.ts`. That one flag switches base URL, path segment (`data` → `api`), and the `.json` suffix for every route in `apiRoutes`.
 

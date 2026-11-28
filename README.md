@@ -86,7 +86,7 @@ data/media URLs are unchanged. Next.js serves its own `_next` assets; the old
 CRA `/static/` rewrite is no longer needed.
 
 The all-time report reads generated JSON/CSV files from
-`https://storage.googleapis.com/www.minair.me/data/history/`. Local exports remain
+`https://cdn.typedefinc.com/minair/data/history/`. Local exports remain
 gitignored in `client/public/data/history/`; upload them to
 `gs://www.minair.me/data/history/` when regenerating the report.
 
