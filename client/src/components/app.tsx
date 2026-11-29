@@ -47,7 +47,20 @@ export default function AppShell({ children }: { children: ReactNode }) {
     const [currentIndex, setCurrentIndex] = useState(-1);
     const [showHeader, setShowHeader] = useState(true);
     const [videoPass, setVideoPass] = useState(true);
-    const useWhite = (dataFrame?.aqiIdx25 ?? -1) > 0;
+    const [backgroundOverride, setBackgroundOverride] = useState<number>();
+    const backgroundIndex = backgroundOverride ?? dataFrame?.aqiIdx25 ?? 0;
+    const useWhite = backgroundIndex > 0;
+
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.metaKey || event.ctrlKey || event.altKey) return;
+            if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+            const key = Number(event.key);
+            if (key >= 1 && key <= 5) setBackgroundOverride(key - 1);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, []);
 
     useEffect(() => {
         const player = makeAudio(() => {});
@@ -115,7 +128,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             dataFrame, trendsFrame, songs, useWhite, classes, audio, isPlaying, currentIndex,
             play, playUnderage, setShowHeader, videoPass, setVideoPass
         }}>
-            <div id="root" className={showHeader ? backgrounds[dataFrame?.aqiIdx25 ?? 0] : 'glitch'}>
+            <div id="root" className={showHeader ? backgrounds[backgroundIndex] : 'glitch'}>
                 <canvas id="canvas-webgl" className={classes.canvasWebgl} />
                 {showHeader ? (
                     <>
