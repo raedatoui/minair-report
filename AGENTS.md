@@ -14,7 +14,7 @@ Three independent parts:
 
 ## Commands
 
-### Website (from the repository root; Node per `.nvmrc`, pnpm 12.16.1)
+### Website (from the repository root; Node per `.nvmrc`, pnpm 12.31.0)
 
 ```sh
 nvm use
