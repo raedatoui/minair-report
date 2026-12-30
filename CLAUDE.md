@@ -8,7 +8,7 @@ Real-time indoor air quality dashboard for a PurpleAir sensor ("Minair", sensor 
 
 Three independent parts:
 
-- `server/` — Flask app running on a Raspberry Pi at `192.168.1.14`, backed by MariaDB. It stays outside `apps/` because the Pi runs it from `/home/pi/minair-report/server` (`uwsgi.ini`): do not move it.
+- `apps/server/` — Flask app running on a Raspberry Pi at `192.168.1.14`, backed by MariaDB. The Pi runs it from `/home/pi/minair-report/apps/server` (`uwsgi.ini`), so moving it means changing the Pi too.
 - `apps/web/` — Next.js static-export app (React 19 + TypeScript 7 + Material UI 9 + Highcharts), deployed to Firebase Hosting.
 - `apps/analysis/` — Python 3.14 CSV analyzer with JSON/CSV exports, managed with uv and Ruff.
 
@@ -58,7 +58,7 @@ The analyzer writes CSV/JSON exports to `analysis-report/` and stages app data
 in `../web/public/data/history/`. Upload generated data to the GCS bucket to
 update `/all-time`. Source CSVs, reports, scratch data, and `.venv` are gitignored.
 
-### Server (`cd server`)
+### Server (`cd apps/server`)
 
 ```sh
 make pip_dev      # create ./env venv + install requirements.txt
@@ -70,7 +70,7 @@ make clean        # rm -rf env
 ./cron.sh         # what the Pi's crontab runs every minute: curl .../api/save
 ```
 
-Requires a gitignored `server/.env` with `SENSOR_DB_URL` (SQLAlchemy/PyMySQL URL) and `X_API_KEY` (PurpleAir), plus `storage-key.json` for GCS credentials.
+Requires a gitignored `apps/server/.env` with `SENSOR_DB_URL` (SQLAlchemy/PyMySQL URL) and `X_API_KEY` (PurpleAir), plus `storage-key.json` for GCS credentials.
 
 Gotcha: `sensor/models/sensor_point.py` imports `deepdiff`, which is unused and missing from `requirements.txt`. The app won't import without it installed.
 
@@ -120,6 +120,6 @@ quotes; avoid mass formatting unrelated code. `pnpm format` is an explicit opt-i
 
 ## Tests
 
-- `apps/web/test/` (Vitest, settings in `vitest.config.ts`), `server/tests/` and `apps/analysis/tests/` (standard-library `unittest`). New behaviour comes with a test.
-- `server/tests/` stands in for Flask, the database and Cloud Storage, so it runs without them. Keep it plain: the Pi has an old Python 3.
+- `apps/web/test/` (Vitest, settings in `vitest.config.ts`), `apps/server/tests/` and `apps/analysis/tests/` (standard-library `unittest`). New behaviour comes with a test.
+- `apps/server/tests/` stands in for Flask, the database and Cloud Storage, so it runs without them. Keep it plain: the Pi has an old Python 3.
 - `e2e/` (Playwright) runs only in Docker. `e2e/fixtures.ts` answers the CDN from the invented files in `e2e/data.ts` and blocks every other outside request.

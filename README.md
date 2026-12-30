@@ -89,7 +89,7 @@ the live site. The Firebase CLI is a local dev dependency; `firebase.json` and
 Storage data/media URLs are unchanged. Next.js serves its own `_next` assets; the old
 CRA `/static/` rewrite is no longer needed.
 
-The Flask server stays in `server/`, outside `apps/`, because the Raspberry Pi runs it from that path.
+The Flask server is in `apps/server/`. The Raspberry Pi runs it from `/home/pi/minair-report/apps/server` (`uwsgi.ini`).
 
 The all-time report reads generated JSON/CSV files from
 `https://cdn.typedefinc.com/minair/data/history/`. Local exports remain

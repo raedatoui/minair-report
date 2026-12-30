@@ -17,7 +17,7 @@
         "typecheck": "tsc --noEmit && pnpm --recursive run typecheck",
         "test": "pnpm test:web && pnpm test:server && pnpm test:analysis",
         "test:web": "vitest run",
-        "test:server": "python3 -m unittest discover -s server/tests",
+        "test:server": "python3 -m unittest discover -s apps/server/tests",
         "test:analysis": "uv run --project apps/analysis --locked python -m unittest discover -s apps/analysis/tests",
         "verify": "pnpm lint && pnpm typecheck && pnpm test",
         "stack:up": "docker compose up --build --detach --wait --remove-orphans",
