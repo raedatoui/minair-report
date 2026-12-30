@@ -1,0 +1,9 @@
+node_modules/
+.firebase/
+.hosting/
+firebase.stack.json
+firebase-debug.log*
+test-results/
+*.tsbuildinfo
+.DS_Store
+.idea/

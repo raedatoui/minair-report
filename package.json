@@ -1,0 +1,36 @@
+{
+    "name": "minair-report",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "packageManager": "pnpm@12.16.1",
+    "engines": {
+        "node": ">=26 <27",
+        "pnpm": ">=12 <13"
+    },
+    "scripts": {
+        "dev": "pnpm --filter minair-report-client run dev",
+        "start": "pnpm dev",
+        "build:web": "pnpm --filter minair-report-client run build",
+        "lint": "biome lint .",
+        "format": "biome format --write .",
+        "typecheck": "tsc --noEmit && pnpm --recursive run typecheck",
+        "test": "pnpm test:web && pnpm test:server && pnpm test:analysis",
+        "test:web": "vitest run",
+        "test:server": "python3 -m unittest discover -s server/tests",
+        "test:analysis": "uv run --project apps/analysis --locked python -m unittest discover -s apps/analysis/tests",
+        "verify": "pnpm lint && pnpm typecheck && pnpm test",
+        "stack:up": "docker compose up --build --detach --wait --remove-orphans",
+        "stack:down": "docker compose down --volumes",
+        "stack:test": "bash scripts/stack-test.sh",
+        "deploy:web": "bash infra/deploy.sh"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "catalog:",
+        "@playwright/test": "catalog:",
+        "@types/node": "catalog:",
+        "firebase-tools": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    }
+}

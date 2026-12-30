@@ -1,0 +1,44 @@
+# Local stack without cloud access; see "Docker stack" in README.md.
+name: minair-report
+
+services:
+  # The static export, built at each start and served under its Hosting rules.
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: workspace
+    command: node docker/serve-website.mjs
+    init: true
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3000').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 10s
+      retries: 80
+
+  proxy:
+    image: caddy:2.11-alpine
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+    # Shared with e2e, where these names must lead back to this proxy.
+    extra_hosts:
+      - minair-report.localhost:127.0.0.1
+    depends_on:
+      web:
+        condition: service_healthy
+
+  e2e:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: e2e
+    # Chromium always resolves *.localhost to itself, so run where the proxy listens.
+    network_mode: service:proxy
+    environment:
+      E2E_STACK: '1'
+    volumes:
+      - ./test-results:/app/test-results
+    depends_on:
+      proxy:
+        condition: service_started

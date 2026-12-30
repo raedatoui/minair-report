@@ -1,0 +1,28 @@
+# Credentials never enter an image.
+**/.env*
+**/*.pem
+**/*.key
+**/credentials*.json
+**/client_secret*.json
+**/*service-account*.json
+**/storage-key.json
+**/.firebaserc
+
+.git
+.hosting
+firebase.stack.json
+**/node_modules
+**/.next
+**/out
+**/.pnpm-store
+**/.firebase
+**/.idea
+**/.claude
+**/test-results
+**/*.log
+**/*.tsbuildinfo
+**/.DS_Store
+
+# The website image needs neither the Flask server nor the analysis.
+server
+apps/analysis

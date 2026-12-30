@@ -8,35 +8,43 @@ Real-time indoor air quality dashboard for a PurpleAir sensor ("Minair", sensor 
 
 Three independent parts:
 
-- `server/` — Flask app running on a Raspberry Pi at `192.168.1.14`, backed by MariaDB.
-- `client/` — Next.js static-export app (React 19 + TypeScript 7 + Material UI 9 + Highcharts), deployed to Firebase Hosting.
-- `analysis/` — Python 3.14 CSV analyzer with JSON/CSV exports, managed with uv and Ruff.
+- `server/` — Flask app running on a Raspberry Pi at `192.168.1.14`, backed by MariaDB. It stays outside `apps/` because the Pi runs it from `/home/pi/minair-report/server` (`uwsgi.ini`): do not move it.
+- `apps/web/` — Next.js static-export app (React 19 + TypeScript 7 + Material UI 9 + Highcharts), deployed to Firebase Hosting.
+- `apps/analysis/` — Python 3.14 CSV analyzer with JSON/CSV exports, managed with uv and Ruff.
 
 ## Commands
 
-### Client (`cd client`, Node 24.22.2 per `.nvmrc`, pnpm 12.16.1)
+### Website (from the repository root; Node per `.nvmrc`, pnpm 12.16.1)
 
 ```sh
 nvm use
 pnpm install --frozen-lockfile
 pnpm dev          # Next.js development server on :3000; pnpm start is an alias
+pnpm lint         # Biome lint; never part of dev/build
 pnpm typecheck    # TypeScript compiler, without emitting files
-pnpm build        # Next.js static export to out/
-pnpm run deploy   # build, then deploy Hosting to the existing minair site
-pnpm lint         # standalone Biome lint; never part of dev/build
+pnpm test         # unit tests: website (Vitest), server and analysis (unittest; needs uv)
+pnpm verify       # lint, typecheck, test
+pnpm build:web    # Next.js static export to apps/web/out/
+pnpm stack:test   # Playwright against the export, in Docker
+pnpm deploy:web   # verify, build, then deploy Hosting to the existing minair site
 ```
 
-`next.config.ts` uses `output: 'export'` and `trailingSlash: true`. Firebase Hosting
-serves `out/` using `firebase.json` (site `minair`) and `.firebaserc` (project
-`api-project-992432653598`). There is no runtime Node server or CRA asset
+`apps/web/next.config.ts` uses `output: 'export'` and `trailingSlash: true`. Firebase
+Hosting serves `apps/web/out/` using `firebase.json` (site `minair`) and `.firebaserc`
+(project `api-project-992432653598`). There is no runtime Node server or CRA asset
 rewrite. The all-time report reads its JSON/CSV files from the GCS bucket at
-`data/history/`. Local exports remain gitignored in `public/data/history/`; upload
-them to `gs://www.minair.me/data/history/` when regenerating the report.
+`data/history/`. Local exports remain gitignored in `apps/web/public/data/history/`;
+upload them to `gs://www.minair.me/data/history/` when regenerating the report.
 
-React, Next.js, Material UI, and TypeScript versions must be upgraded together with
-their peer dependencies. pnpm is pinned in `packageManager`; use `pnpm-lock.yaml`.
+`apps/web/public/images/` and `apps/web/public/data/history/` are ignored by Git and
+exist only where they were made. `infra/deploy.sh` stops if either is missing, so a
+deploy cannot remove their files from the live site.
 
-### Analysis (`cd analysis`, Python 3.14)
+Versions are in `catalog:` of `pnpm-workspace.yaml`. React, Next.js, Material UI, and
+TypeScript versions must be upgraded together with their peer dependencies. pnpm is
+pinned in `packageManager`; use `pnpm-lock.yaml`.
+
+### Analysis (`cd apps/analysis`, Python 3.14)
 
 ```sh
 uv sync --locked
@@ -47,7 +55,7 @@ uv run ruff format .
 
 Dependencies and Ruff configuration live in `pyproject.toml`; commit `uv.lock`.
 The analyzer writes CSV/JSON exports to `analysis-report/` and stages app data
-in `../client/public/data/history/`. Upload generated data to the GCS bucket to
+in `../web/public/data/history/`. Upload generated data to the GCS bucket to
 update `/all-time`. Source CSVs, reports, scratch data, and `.venv` are gitignored.
 
 ### Server (`cd server`)
@@ -80,11 +88,11 @@ This is the central thing to understand. `/api/save` is invoked once a minute by
 
 The frontend then just fetches those static JSON files from `https://cdn.typedefinc.com/minair/data/` (the shared `typedef-cdn-lb` load balancer maps `/minair/*` to the `www.minair.me` bucket) and re-polls every 30s (`useInterval` in `components/app.tsx`). The Flask API endpoints (`/api/current`, `/api/1hour`, …) exist and return the same data live, but are only used in local development.
 
-To point the client at a local Flask server instead of the CDN, flip `const dev = false` → `true` in `client/src/constants.ts`. That one flag switches base URL, path segment (`data` → `api`), and the `.json` suffix for every route in `apiRoutes`.
+To point the client at a local Flask server instead of the CDN, flip `const dev = false` → `true` in `apps/web/src/constants.ts`. That one flag switches base URL, path segment (`data` → `api`), and the `.json` suffix for every route in `apiRoutes`.
 
 ### snake_case → camelCase boundary
 
-The database and all Python code use snake_case. `convert_json()` in `sensor/utils/api_utils.py` recursively camelCases every key on the way out, for both API responses and the uploaded JSON blobs. So `pm_2_5` in the DB is `pm2_5` from `Measurement.to_dict()` and `pm25` in the TypeScript types. When adding a field, add it in the model's `to_dict()` and use the camelCased name in `client/src/types.ts`.
+The database and all Python code use snake_case. `convert_json()` in `sensor/utils/api_utils.py` recursively camelCases every key on the way out, for both API responses and the uploaded JSON blobs. So `pm_2_5` in the DB is `pm2_5` from `Measurement.to_dict()` and `pm25` in the TypeScript types. When adding a field, add it in the model's `to_dict()` and use the camelCased name in `apps/web/src/types.ts`.
 
 ### Server layout
 
@@ -95,7 +103,7 @@ The database and all Python code use snake_case. `convert_json()` in `sensor/uti
 - `sensor/models/` — SQLAlchemy declarative models, each with module-level query functions alongside (no repository layer). All DB access goes through the `purp_db_session()` contextmanager in `connectors/mysql.py`, which commits/rolls back for you.
 - The `measurement` table's DDL lives as a docstring at the top of `models/sensor_point.py`; there are no migrations.
 
-### Client layout
+### Website layout (`apps/web/src/`)
 
 - `app/` — Next.js App Router pages and the persistent root layout. `[video]/page.tsx` statically generates the URLs in `content/videos.ts`.
 - `components/app.tsx` — persistent app shell, live data polling, and shared audio state. Pages use `useMinair()` for data and actions. Browser APIs initialize in effects, never during server rendering.
@@ -106,6 +114,12 @@ The database and all Python code use snake_case. `convert_json()` in `sensor/uti
 
 ### Linting
 
-Biome replaces the CRA ESLint integration. Run `pnpm lint` explicitly. It does not
+Biome replaces the CRA ESLint integration, configured in the root `biome.json`. Run `pnpm lint` explicitly. It does not
 block `pnpm dev` or `pnpm build`. Keep existing four-space indentation and single
 quotes; avoid mass formatting unrelated code. `pnpm format` is an explicit opt-in.
+
+## Tests
+
+- `apps/web/test/` (Vitest, settings in `vitest.config.ts`), `server/tests/` and `apps/analysis/tests/` (standard-library `unittest`). New behaviour comes with a test.
+- `server/tests/` stands in for Flask, the database and Cloud Storage, so it runs without them. Keep it plain: the Pi has an old Python 3.
+- `e2e/` (Playwright) runs only in Docker. `e2e/fixtures.ts` answers the CDN from the invented files in `e2e/data.ts` and blocks every other outside request.

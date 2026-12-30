@@ -1,0 +1,3 @@
+http://minair-report.localhost {
+	reverse_proxy web:3000
+}

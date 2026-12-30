@@ -53,10 +53,10 @@ The [Raspberry Pi 400](https://www.raspberrypi.com/products/raspberry-pi-400/) c
 
 ## Local development
 
-The client uses Next.js 16, React 19, Material UI 9, TypeScript 7, and pnpm 12.
+The website in `apps/web/` uses Next.js 16, React 19, Material UI 9, TypeScript 7, and pnpm 12.
+All commands run from the repository root.
 
 ```sh
-cd client
 nvm use
 pnpm install
 pnpm dev
@@ -67,39 +67,62 @@ Linting runs separately with `pnpm lint` and does not block development or build
 
 ```sh
 pnpm typecheck
-pnpm build
+pnpm test       # also runs the server and analysis tests; needs uv
+pnpm verify     # lint, types and tests
+pnpm build:web
 ```
 
-The build exports every page to `client/out/`, including the existing video URLs.
-From `client/`, deploy to the existing Firebase Hosting site:
+The build exports every page to `apps/web/out/`, including the existing video URLs.
+Deploy to the existing Firebase Hosting site:
 
 ```sh
 pnpm exec firebase login # only needed if you are not already signed in
-pnpm run deploy
+pnpm deploy:web
 ```
 
-`pnpm run deploy` builds the client, then publishes `out/` to the `minair` site in
-project `api-project-992432653598`. The Firebase CLI is a local dev dependency;
-`client/firebase.json` and `client/.firebaserc` hold the hosting configuration.
-A failed build stops deployment. The Python server and Google Cloud Storage
-data/media URLs are unchanged. Next.js serves its own `_next` assets; the old
+`pnpm deploy:web` runs `pnpm verify`, builds the website, then publishes `apps/web/out/`
+to the `minair` site in project `api-project-992432653598`. A failed check or build
+stops it. It also stops if `apps/web/public/images/` or `apps/web/public/data/history/`
+is missing: Git ignores them, and a deploy without them would remove their files from
+the live site. The Firebase CLI is a local dev dependency; `firebase.json` and
+`.firebaserc` hold the hosting configuration. The Python server and Google Cloud
+Storage data/media URLs are unchanged. Next.js serves its own `_next` assets; the old
 CRA `/static/` rewrite is no longer needed.
+
+The Flask server stays in `server/`, outside `apps/`, because the Raspberry Pi runs it from that path.
 
 The all-time report reads generated JSON/CSV files from
 `https://cdn.typedefinc.com/minair/data/history/`. Local exports remain
-gitignored in `client/public/data/history/`; upload them to
+gitignored in `apps/web/public/data/history/`; upload them to
 `gs://www.minair.me/data/history/` when regenerating the report.
+
+## Docker stack
+
+```sh
+pnpm stack:up     # http://minair-report.localhost (needs port 80)
+pnpm stack:down
+pnpm stack:test   # Playwright in a container; publishes no port
+```
+
+The stack builds the static export and serves it with the Firebase Hosting emulator under
+`firebase.json`, behind a proxy. In the tests, invented files from `e2e/data.ts` stand in
+for the data and media on `cdn.typedefinc.com`, and every other outside request is blocked.
+A page browsed with `stack:up` loads the real CDN, like the development server.
+
+A pass does not prove that the Raspberry Pi or the CDN is up or sends data of this shape,
+that media plays, that the WebGL glitch page works, or that Firebase Hosting itself behaves
+like the emulator.
 
 ## Historical analysis
 
-The CSV analyzer lives in `analysis/`, a Python 3.14
+The CSV analyzer lives in `apps/analysis/`, a Python 3.14
 project managed with uv and Ruff. From the repository root:
 
 ```sh
-cd analysis
+cd apps/analysis
 uv sync --locked
 uv run analyze_minair.py /absolute/path/to/readings.csv
 ```
 
-See [the analysis guide](analysis/README.md) for options, generated outputs,
+See [the analysis guide](apps/analysis/README.md) for options, generated outputs,
 and uploading refreshed data to Google Cloud Storage.
